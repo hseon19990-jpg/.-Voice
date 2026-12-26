@@ -1,0 +1,28 @@
+services:
+  bot:
+    build: {context: ., dockerfile: Dockerfile}
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:?set BOT_TOKEN}
+      OWNER_ID: ${OWNER_ID:?set OWNER_ID}
+      ENGINE_TOKEN: ${ENGINE_TOKEN:?set ENGINE_TOKEN}
+      CHATTERBOX_URL: http://chatterbox:8080
+      XTTS_URL: http://xtts:8080
+    depends_on: [chatterbox, xtts]
+  chatterbox:
+    build: {context: ., dockerfile: Dockerfile.chatterbox}
+    environment:
+      ENGINE_TOKEN: ${ENGINE_TOKEN:?set ENGINE_TOKEN}
+      BIND_HOST: 0.0.0.0
+      PORT: 8080
+    volumes: [chatterbox_models:/models]
+  xtts:
+    build: {context: ., dockerfile: Dockerfile.xtts}
+    environment:
+      ENGINE_TOKEN: ${ENGINE_TOKEN:?set ENGINE_TOKEN}
+      ACCEPT_XTTS_LICENSE: ${ACCEPT_XTTS_LICENSE:-no}
+      BIND_HOST: 0.0.0.0
+      PORT: 8080
+    volumes: [xtts_models:/models]
+volumes:
+  chatterbox_models:
+  xtts_models:

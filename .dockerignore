@@ -1,8 +1,10 @@
 .git
 .env
-.env.*
-data
+*.wav
+*.ogg
+*.mp3
 *.sqlite3*
+models
 __pycache__
 .venv
 tests

@@ -1,36 +1,34 @@
-from dataclasses import dataclass
 import os
-from pathlib import Path
+from dataclasses import dataclass
+from urllib.parse import urlparse
 
 
-def _integer(name: str, default: int, low: int, high: int) -> int:
-    value = int(os.getenv(name, str(default)))
-    if not low <= value <= high:
-        raise ValueError(f'{name} must be between {low} and {high}')
+def number(name,default,low,high):
+    value=int(os.getenv(name,str(default)))
+    if not low<=value<=high:
+        raise ValueError(f'{name} outside allowed range')
     return value
 
 
 @dataclass(frozen=True)
 class Config:
-    token: str
+    bot_token: str
     owner_id: int
-    eleven_key: str
-    model: str
-    db_path: Path
-    max_voices: int
-    max_chars: int
-    daily_chars: int
+    engine_token: str
+    chatterbox_url: str
+    xtts_url: str
+    max_chars: int=200
+    timeout: int=900
 
     @classmethod
     def from_env(cls):
-        token = os.environ.get('BOT_TOKEN', '').strip()
-        key = os.environ.get('ELEVENLABS_API_KEY', '').strip()
-        owner = os.environ.get('OWNER_ID', '').strip()
-        if not token or not key or not owner.isdecimal() or int(owner) < 1:
-            raise ValueError('Set BOT_TOKEN, OWNER_ID (numeric), and ELEVENLABS_API_KEY')
-        return cls(token, int(owner), key,
-                   os.getenv('ELEVENLABS_MODEL', 'eleven_multilingual_v2').strip(),
-                   Path(os.getenv('DATA_DIR', './data')) / 'voices.sqlite3',
-                   _integer('MAX_VOICES', 150, 1, 150),
-                   _integer('MAX_TEXT_CHARS', 600, 1, 2000),
-                   _integer('DAILY_CHAR_LIMIT', 3000, 1, 1000000))
+        bot_token=os.getenv('BOT_TOKEN','').strip()
+        owner_id=os.getenv('OWNER_ID','').strip()
+        engine_token=os.getenv('ENGINE_TOKEN','').strip()
+        if not bot_token or not owner_id.isdecimal() or int(owner_id)<1 or len(engine_token)<24:
+            raise ValueError('Set BOT_TOKEN, OWNER_ID and ENGINE_TOKEN (at least 24 characters)')
+        urls=[os.getenv('CHATTERBOX_URL','http://chatterbox.railway.internal:8080').strip().rstrip('/'),
+              os.getenv('XTTS_URL','http://xtts.railway.internal:8080').strip().rstrip('/')]
+        if any(urlparse(url).scheme not in ('http','https') or not urlparse(url).hostname for url in urls):
+            raise ValueError('Invalid engine URL')
+        return cls(bot_token,int(owner_id),engine_token,*urls,number('MAX_TEXT_CHARS',200,20,400),number('ENGINE_TIMEOUT',900,60,1800))
